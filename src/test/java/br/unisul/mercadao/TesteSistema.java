@@ -42,6 +42,7 @@ public class TesteSistema {
         testarHistoricoPilhas();
         testarI18n();
         testarConversor();
+        testarLimites();
 
         System.out.println();
         System.out.println("Total de verificações: " + totalDeVerificacoes + " | Falhas: " + totalDeFalhas);
@@ -109,6 +110,27 @@ public class TesteSistema {
     private static Produto cadastrarProduto(ListaComprasService listaCompras, String nome, String secao,
                                             String quantidade, String preco) {
         return listaCompras.cadastrar(nome, secao, "un", decimal(quantidade), decimal(preco));
+    }
+
+    private static void testarLimites() {
+        System.out.println("== Limites ==");
+        ListaComprasService listaCompras = AppConfig.criarServico();
+        Produto noLimite = cadastrarProduto(listaCompras, "Limite", "Mercearia", "99999", "99999.99");
+        verificar("aceita quantidade e preço no limite", noLimite != null);
+        verificarRejeita("rejeita quantidade acima do limite",
+                () -> cadastrarProduto(listaCompras, "Muito", "Mercearia", "99999.001", "1"));
+        verificarRejeita("rejeita preço estimado acima do limite",
+                () -> cadastrarProduto(listaCompras, "Caro", "Mercearia", "1", "100000"));
+        verificarRejeita("rejeita preço pago acima do limite",
+                () -> listaCompras.comprar(noLimite.getId(), decimal("1"), decimal("100000")));
+        verificarRejeita("rejeita nome com marcação HTML",
+                () -> cadastrarProduto(listaCompras, "<HTML><b>x", "Mercearia", "1", "1"));
+        verificarRejeita("rejeita seção com marcação HTML",
+                () -> cadastrarProduto(listaCompras, "Sal", "<html>x", "1", "1"));
+        verificarRejeita("rejeita unidade com marcação HTML",
+                () -> listaCompras.cadastrar("Sal", "Mercearia", "<html>", decimal("1"), decimal("1")));
+        verificar("aceita sinal de menor no meio do nome",
+                cadastrarProduto(listaCompras, "Pilha <AA>", "Mercearia", "1", "1") != null);
     }
 
     private static void testarPilha() {

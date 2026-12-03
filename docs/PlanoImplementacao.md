@@ -94,7 +94,9 @@ Setters de quantidade comprada/gasto **não públicos**; só `registrarCompra(qt
 ### 4.2 Validações (lançam `RegraNegocioException` com mensagem amigável em português)
 - Nome obrigatório, não vazio após trim, máx. 60 caracteres, **único** (comparação normalizada: sem acento, minúsculo, espaços colapsados - "Arroz" == " arroz " == "ÁRROZ").
 - Seção obrigatória (máx. 30). Unidade obrigatória (máx. 10).
-- Quantidade desejada > 0, máx. 3 casas decimais.
+- Quantidade desejada > 0 e ≤ 99.999, máx. 3 casas decimais.
+- Preços (estimado e pago) ≤ R$ 99.999,99.
+- Nome, seção e unidade não podem começar com `<html>` (o Swing interpretaria o texto como HTML).
 - Preço estimado ≥ 0 (zero permitido para brinde/não sei), máx. 2 casas.
 - Compra parcial: qtd > 0 e ≤ pendente; preço pago ≥ 0; produto não pode estar COMPRADO.
 - Compra total: compra exatamente o pendente; preço pago unitário sugerido = estimado (usuário pode alterar).

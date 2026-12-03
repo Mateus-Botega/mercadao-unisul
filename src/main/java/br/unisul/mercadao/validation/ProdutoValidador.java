@@ -16,6 +16,9 @@ public class ProdutoValidador {
     private static final int TAMANHO_MAXIMO_NOME = 60;
     private static final int TAMANHO_MAXIMO_SECAO = 30;
     private static final int TAMANHO_MAXIMO_UNIDADE = 10;
+    private static final BigDecimal QUANTIDADE_MAXIMA = new BigDecimal("99999");
+    private static final BigDecimal PRECO_MAXIMO = new BigDecimal("99999.99");
+    private static final String PREFIXO_HTML = "<html>";
 
     public DadosProduto validar(String nome, String secao, String unidade,
                                 BigDecimal quantidadeDesejada, BigDecimal precoEstimado) {
@@ -24,6 +27,7 @@ public class ProdutoValidador {
         String unidadeValida = validarTexto("campo.unidade", unidade, TAMANHO_MAXIMO_UNIDADE);
         BigDecimal quantidadeValida = validarQuantidade(quantidadeDesejada,
                 "erro.qtd_desejada_positiva", "erro.qtd_desejada_casas");
+        exigirQuantidadeDentroDoLimite(quantidadeValida);
         BigDecimal precoValido = validarPreco("campo.preco_estimado", precoEstimado);
         return new DadosProduto(nomeValido, secaoValida, unidadeValida, quantidadeValida, precoValido);
     }
@@ -57,6 +61,10 @@ public class ProdutoValidador {
         if (preco.stripTrailingZeros().scale() > Produto.ESCALA_VALOR) {
             throw new RegraNegocioException(I18n.t("erro.preco_casas", campo));
         }
+        if (preco.compareTo(PRECO_MAXIMO) > 0) {
+            String maximo = Formatador.moeda(PRECO_MAXIMO);
+            throw new RegraNegocioException(I18n.t("erro.preco_maximo", campo, maximo));
+        }
         return preco.setScale(Produto.ESCALA_VALOR, RoundingMode.HALF_UP);
     }
 
@@ -68,6 +76,7 @@ public class ProdutoValidador {
         if (limpo.length() > TAMANHO_MAXIMO_NOME) {
             throw new RegraNegocioException(I18n.t("erro.nome_tamanho", String.valueOf(TAMANHO_MAXIMO_NOME)));
         }
+        exigirSemMarcacaoHtml("campo.nome", limpo);
         return limpo;
     }
 
@@ -80,7 +89,22 @@ public class ProdutoValidador {
         if (limpo.length() > tamanhoMaximo) {
             throw new RegraNegocioException(I18n.t("erro.campo_tamanho", campo, String.valueOf(tamanhoMaximo)));
         }
+        exigirSemMarcacaoHtml(chaveCampo, limpo);
         return limpo;
+    }
+
+    private void exigirSemMarcacaoHtml(String chaveCampo, String texto) {
+        if (texto.regionMatches(true, 0, PREFIXO_HTML, 0, PREFIXO_HTML.length())) {
+            String campo = I18n.t(chaveCampo);
+            throw new RegraNegocioException(I18n.t("erro.campo_html", campo));
+        }
+    }
+
+    private void exigirQuantidadeDentroDoLimite(BigDecimal quantidade) {
+        if (quantidade.compareTo(QUANTIDADE_MAXIMA) > 0) {
+            String maximo = Formatador.quantidade(QUANTIDADE_MAXIMA);
+            throw new RegraNegocioException(I18n.t("erro.qtd_desejada_maxima", maximo));
+        }
     }
 
     private BigDecimal validarQuantidade(BigDecimal quantidade, String chaveErroPositiva, String chaveErroCasas) {
