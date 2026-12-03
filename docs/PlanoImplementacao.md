@@ -4,7 +4,7 @@
 
 | Tema | Decisão |
 |---|---|
-| Linguagem / build | Java 24 (Corretto 24, já configurado no `.idea` e `pom.xml`), Maven, sem dependências externas |
+| Linguagem / build | Java 21 (`maven.compiler.release` no `pom.xml`; roda em JDK 21 ou mais novo), Maven, sem dependências externas |
 | Interface | `JOptionPane` (javax.swing). **Proibido `Scanner`/console para interação**. Relatórios longos em `JTextArea` monoespaçada dentro de `JScrollPane` mostrada via `JOptionPane` |
 | Estruturas | **Implementadas à mão**, sem `java.util` (nem `ArrayList`, `HashMap`, `Iterator`, `Predicate`, `Locale`, `Scanner`...) |
 | Vetores/matrizes | **Proibidos no código da equipe.** Única exceção: `String[] args` do `main`. Não usar `split`, `toCharArray`, varargs (`String.format`, `printf`), `showOptionDialog` com array de opções, `Enum.values()` |
@@ -155,7 +155,7 @@ Menu atual: ver seção 10.3 e 11.
 Visão geral; como executar (IntelliJ e linha de comando); arquitetura em camadas; **cada estrutura: o que é, por que foi escolhida, por que não vetor/matriz, complexidade das operações (tabela Big-O)**; diagrama ASCII da lista + árvore apontando para os mesmos `Produto`; regras de negócio e como garantem consistência; decisões adicionais (BigDecimal, totais recalculados, remoção bloqueada após compra, nome normalizado, dados de exemplo, JOptionPane); roteiro de demonstração passo a passo para a apresentação; mapeamento regra → funcionalidade (tabela da seção 1).
 
 ## 9. Critérios de aceite (validação do chefe de obra)
-- [ ] `javac` (JDK 24) compila main e test sem warnings de erro.
+- [ ] `javac` (release 21) compila main e test sem warnings de erro.
 - [ ] `TesteSistema` 100% OK.
 - [ ] `grep` no `src/main`: nenhum `java.util`, `Scanner`, `System.in`, `java.io`, `java.nio`, `[]` (exceto `String[] args`), `split(`, `toCharArray`, `String.format`, `printf`, `values()`, `double`/`float` em valores.
 - [ ] Revisão manual de cada regra R1-R16.

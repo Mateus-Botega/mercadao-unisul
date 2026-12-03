@@ -4,7 +4,7 @@
 
 O sistema gerencia **uma única lista de compras** durante a execução. Permite cadastrar, consultar, localizar, editar e remover produtos, registrar compras **parciais** e **totais** e apresentar produtos adquiridos, pendentes e os valores **estimados** e **gastos**.
 
-- Linguagem: Java 24, Maven, **sem dependências externas**.
+- Linguagem: Java 21 (roda também em JDKs mais novos), Maven, **sem dependências externas**.
 - Dados **somente em memória** (nenhum arquivo, banco de dados ou serialização).
 - Interface: Swing com **todas as telas dentro de `JOptionPane`** (menu em grade de botões com ícones, formulários, listas e tabelas), ícones carregados de arquivos PNG (`src/main/resources/icones`), sem leitura de console.
 - Textos: todo texto visível vem do arquivo `i18n/mensagens_pt_BR.properties`, acessado pela classe `I18n`. O arquivo é somente ASCII: caracteres especiais usam sequências Unicode (`ã` para "ã"), o que garante a mesma leitura em qualquer sistema e codificação.
@@ -13,7 +13,7 @@ O sistema gerencia **uma única lista de compras** durante a execução. Permite
 
 ## 2. Como executar
 
-**IntelliJ IDEA:** abrir a pasta do projeto, usar o JDK 24 (Corretto 24) e executar a classe `br.unisul.mercadao.Main`.
+**IntelliJ IDEA:** abrir a pasta do projeto, usar um JDK 21 ou mais novo e executar a classe `br.unisul.mercadao.Main`.
 
 **Linha de comando (sem Maven):**
 
@@ -46,6 +46,9 @@ br.unisul.mercadao
 |                         TelaBoasVindas, MenuPrincipalView, ConsultaView, FormularioProdutoView,
 |                         FormularioCompraView, SeletorProdutoView, RelatorioView, ResumoView,
 |                         ProdutoTableModel, RenderizadorCelula, RenderizadorProduto, TipoRelatorio,
+|                         HistoricoPilhasView, CompraRegistradaTableModel, ProdutoRemovidoTableModel,
+|                         PosicaoNaPilha, RenderizadorTopoPilha, ConflitoRestauracaoView,
+|                         OpcaoConflitoRestauracao,
 |                         TextosStatus, Dialogos, Componentes, Icones, Cores, OpcaoMenu, OpcaoConsulta
 |-- service/              ListaComprasService       -> casos de uso: cadastrar, editar, remover, restaurar,
 |                                                      comprar, desfazer compra, consultar (só orquestra)
@@ -78,7 +81,7 @@ src/test/java/br/unisul/mercadao/TesteSistema.java
 | `validation` | validar e normalizar dados | `model`, `exception`, `util`, `i18n` | alterar produtos |
 | `repository` | guardar e consultar dados em memória | `model`, `structure`, `util` | regras de negócio, mensagens |
 | `model` | dados e regras do próprio objeto | `util` | `service`, `view`, `controller`, `i18n`, Swing |
-| `structure` | estruturas genéricas (pilha) | somente `java.lang` | qualquer outra camada |
+| `structure` | estruturas genéricas (pilha) | somente `java.lang` e `java.util.Iterator` (percorrer a pilha) | qualquer outra camada |
 
 **Regras para manter a estrutura (valem para todo código novo):**
 1. Nenhuma classe, `record` ou `enum` aninhado em `service`, `controller`, `validation` e `repository`; cada tipo vai no seu arquivo e na sua camada (dados em `model`).
@@ -108,6 +111,10 @@ O fluxo de uma ação é: a `view` mostra a tela e devolve ao `controller` o que
 **O que é:** estrutura LIFO (último a entrar, primeiro a sair), implementada pela equipe com nós encadeados (`empilhar`, `desempilhar`, `espiar`, `estaVazia`, `tamanho`), sem vetor.
 
 **Onde é usada:** cada compra registrada (parcial ou total) é empilhada em `ListaComprasService` (com confirmação antes de desfazer) como `CompraRegistrada(produto, quantidade, precoPago)`. A opção de menu **Desfazer última compra** desempilha a compra mais recente e a reverte no produto (`Produto.desfazerCompra`). Uma segunda pilha guarda os produtos removidos: a opção **Restaurar produto removido** devolve o mais recente à lista (na posição do seu código), recusando se o nome já foi reutilizado. Uma pilha é a estrutura natural porque a compra mais recente é sempre a primeira a ser desfeita, como devolver o último item colocado no carrinho.
+
+**Nome reutilizado ao restaurar:** se outro produto já usa o nome do produto do topo da pilha de removidos, a restauração normal é recusada. Para a pilha não ficar travada (o topo bloquearia todos os removidos abaixo dele), o sistema oferece duas saídas: **restaurar com outro nome** (`restaurarUltimoRemovidoComNome`, que valida o nome novo antes de desempilhar) ou **descartar da pilha** (`descartarUltimoRemovido`, com confirmação), liberando o próximo removido.
+
+**Ver histórico das pilhas:** a classe `Pilha` implementa `Iterable`, então um `for-each` percorre os nós do topo até a base **sem desempilhar**. `HistoricoCompras` e `ProdutosRemovidos` copiam esse percurso para uma `List` (`listarDoTopoParaBase`), o service junta as duas em `HistoricoPilhas` e a tela **Ver histórico das pilhas** mostra lado a lado as compras que podem ser desfeitas e os produtos que podem ser restaurados, com o topo destacado. Ajuda a enxergar o LIFO: depois de cada desfazer ou restaurar, o item do topo some e o seguinte passa a ser o topo.
 
 ### 4.2 Busca e ordenação por nome (sobre a própria `List`)
 
@@ -142,7 +149,7 @@ Estão liberados `java.util.List`/`ArrayList` (e `java.util.function.Predicate`)
 
 ## 5. Complexidade (Big-O)
 
-n = número de produtos.
+n = número de produtos; c = compras na pilha de desfazer; r = produtos na pilha de removidos; k = elementos de uma pilha.
 
 | Operação | Estrutura usada | Complexidade |
 |---|---|---|
@@ -163,6 +170,7 @@ n = número de produtos.
 | Obter o i-ésimo elemento (`get(int)`) | lista | O(1) |
 | Desfazer última compra | pilha (desempilha) + produto | O(1) |
 | Restaurar produto removido | pilha + inserção por código na lista | O(n) |
+| Ver histórico das pilhas | percurso das duas pilhas | O(c + r) |
 | Tamanho / lista vazia | contador | O(1) |
 
 ### 5.1 Complexidade das operações das estruturas
@@ -172,9 +180,10 @@ n = número de produtos.
 | Operação | Complexidade | Observação |
 |---|---|---|
 | `empilhar` | O(1) | novo nó vira o topo |
-| `desempilhar` | O(1) | devolve o topo (ou `null` se vazia) |
+| `desempilhar` | O(1) | devolve o topo; pilha vazia lança `IllegalStateException` (o service sempre espia antes) |
 | `espiar` | O(1) | lê o topo sem remover |
 | `tamanho`, `estaVazia` | O(1) | contador |
+| percorrer (`for-each`) | O(k) | do topo até a base, sem alterar a pilha |
 
 **`java.util.ArrayList`:** `add` no fim O(1) amortizado; `get` O(1); `remove(objeto)` O(n); percursos e filtros O(n).
 
@@ -275,7 +284,8 @@ Total de itens (e quantos pendentes, parciais e comprados); **valor estimado tot
 10. **Resumo financeiro** - estimado total, gasto, economia (verde) ou excesso (vermelho), restante, projeção e barra de progresso. Conferir um número manualmente.
 11. **Remover produto** - tentar remover um já comprado (rejeitado, com explicação) e remover um sem compra (confirmação; some da lista ).
 12. Mostrar o **cancelamento**: abrir um cadastro e clicar em Cancelar (volta ao menu, nada muda). Clicar em **Sair** e mostrar o aviso de que os dados serão perdidos.
-13. (Opcional) Executar `TesteSistema` com todas as verificações em OK.
+13. **Ver histórico das pilhas** - depois de algumas compras e remoções, abrir a tela e mostrar o topo destacado em cada pilha. Desfazer uma compra e abrir de novo: o topo anterior saiu e o seguinte virou topo (LIFO).
+14. (Opcional) Executar `TesteSistema` com todas as verificações em OK.
 
 ## 9. Mapeamento regra → funcionalidade
 
@@ -288,7 +298,7 @@ Total de itens (e quantos pendentes, parciais e comprados); **valor estimado tot
 | R5 | Informação de produtos adquiridos | Botão "Produtos adquiridos" (comprados e parciais, com quantidade e valor gasto) |
 | R6 | Informação de produtos pendentes | Botão "Produtos pendentes" (pendentes e parciais, com quantidade e valor estimado restante) |
 | R7 | Valores estimados e gastos | Botão "Resumo financeiro" e colunas dos relatórios |
-| R8 | Estruturas adequadas, sem vetor/matriz | `java.util.List`, pilha (histórico de compras / desfazer), sem vetor/matrizs |
+| R8 | Estruturas adequadas, sem vetor/matriz | `java.util.List` e duas pilhas próprias (desfazer compra e restaurar produto), sem vetores nem matrizes |
 | R9 | Descrição técnica e justificativa | este documento |
 | R10 | Atualização de produtos | Botões "Editar produto" e "Remover produto" |
 | R11 | Única lista de compras na execução | `ListaComprasService` instanciada uma única vez no `Main` |
@@ -300,4 +310,4 @@ Total de itens (e quantos pendentes, parciais e comprados); **valor estimado tot
 
 ## 10. Testes
 
-`TesteSistema` (sem framework) cobre: operações da pilha (empilhar, desempilhar, LIFO, vazia) e desfazer compra; cadastro e validações; compras parciais e total com transição de status; valores do resumo; edição (renomear atualiza o índice, limite da quantidade); remoção (bloqueio após compra, sincronização, ids não reutilizados); buscas por trecho e seção ignorando acento e maiúsculas; `obter(int)` da lista; o `Conversor` (decimais com vírgula ou ponto, entradas inválidas); o resumo de uma lista filtrada; e a internacionalização (chaves carregadas com acentos, substituição de `{0}`, `{1}` e `{2}`, chave ausente devolvendo `!chave!`, mensagens de exceção vindas do arquivo) e a formatação de moeda, quantidade e porcentagem. Imprime `OK`/`FALHOU` por verificação e encerra com código 1 se houver falha.
+`TesteSistema` (sem framework) cobre: operações da pilha (empilhar, desempilhar, LIFO, exceção ao desempilhar vazia, percurso do topo à base) e desfazer compra; histórico das pilhas (ordem do topo à base, sem alterar as pilhas); restaurar com nome reutilizado (renomear ou descartar o topo); arquivo de mensagens só com ASCII; cadastro e validações; compras parciais e total com transição de status; valores do resumo; edição (renomear atualiza o índice, limite da quantidade); remoção (bloqueio após compra, sincronização, ids não reutilizados); buscas por trecho e seção ignorando acento e maiúsculas; `obter(int)` da lista; o `Conversor` (decimais com vírgula ou ponto, entradas inválidas); o resumo de uma lista filtrada; e a internacionalização (chaves carregadas com acentos, substituição de `{0}`, `{1}` e `{2}`, chave ausente devolvendo `!chave!`, mensagens de exceção vindas do arquivo) e a formatação de moeda, quantidade e porcentagem. Imprime `OK`/`FALHOU` por verificação e encerra com código 1 se houver falha.

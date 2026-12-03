@@ -1,10 +1,12 @@
 package br.unisul.mercadao.structure;
 
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+
 /**
- * Pilha (LIFO): o ultimo elemento empilhado e o primeiro a ser desempilhado.
- * Implementada com nos encadeados, sem vetor.
+ * Pilha (LIFO): o último elemento empilhado é o primeiro a ser desempilhado.
 */
-public class Pilha<T> {
+public class Pilha<T> implements Iterable<T> {
 
     private static class No<T> {
         private final T valor;
@@ -13,6 +15,29 @@ public class Pilha<T> {
         private No(T valor, No<T> abaixo) {
             this.valor = valor;
             this.abaixo = abaixo;
+        }
+    }
+
+    private static class Iterador<T> implements Iterator<T> {
+        private No<T> atual;
+
+        private Iterador(No<T> topo) {
+            this.atual = topo;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return atual != null;
+        }
+
+        @Override
+        public T next() {
+            if (atual == null) {
+                throw new NoSuchElementException();
+            }
+            T valor = atual.valor;
+            atual = atual.abaixo;
+            return valor;
         }
     }
 
@@ -26,7 +51,7 @@ public class Pilha<T> {
 
     public T desempilhar() {
         if (topo == null) {
-            return null;
+            throw new IllegalStateException("Pilha vazia");
         }
         T valor = topo.valor;
         topo = topo.abaixo;
@@ -44,5 +69,10 @@ public class Pilha<T> {
 
     public int tamanho() {
         return tamanho;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return new Iterador<>(topo);
     }
 }

@@ -2,6 +2,8 @@ package br.unisul.mercadao;
 
 import br.unisul.mercadao.exception.RegraNegocioException;
 import br.unisul.mercadao.i18n.I18n;
+import br.unisul.mercadao.model.CompraRegistrada;
+import br.unisul.mercadao.model.HistoricoPilhas;
 import br.unisul.mercadao.model.Produto;
 import br.unisul.mercadao.model.ResumoFinanceiro;
 import br.unisul.mercadao.model.StatusProduto;
@@ -12,6 +14,8 @@ import br.unisul.mercadao.util.Conversor;
 import br.unisul.mercadao.view.TextosStatus;
 import br.unisul.mercadao.util.Formatador;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -35,6 +39,7 @@ public class TesteSistema {
         testarConsultasUnicas();
         testarDesfazerCompra();
         testarRestaurarProduto();
+        testarHistoricoPilhas();
         testarI18n();
         testarConversor();
 
@@ -66,6 +71,33 @@ public class TesteSistema {
         verificar(descricao, lancouExcecao);
     }
 
+    private static boolean desempilharLancaExcecao(Pilha<Integer> pilha) {
+        try {
+            pilha.desempilhar();
+            return false;
+        } catch (IllegalStateException excecao) {
+            return pilha.estaVazia() && pilha.tamanho() == 0;
+        }
+    }
+
+    private static boolean mensagensSaoAscii() {
+        try (InputStream entrada = TesteSistema.class.getResourceAsStream("/i18n/mensagens_pt_BR.properties")) {
+            if (entrada == null) {
+                return false;
+            }
+            int lido = entrada.read();
+            while (lido != -1) {
+                if (lido > 127) {
+                    return false;
+                }
+                lido = entrada.read();
+            }
+            return true;
+        } catch (IOException excecao) {
+            return false;
+        }
+    }
+
     private static BigDecimal decimal(String valor) {
         return new BigDecimal(valor);
     }
@@ -83,17 +115,57 @@ public class TesteSistema {
         System.out.println("== Pilha ==");
         Pilha<Integer> pilha = new Pilha<>();
         verificar("pilha nova vazia", pilha.estaVazia() && pilha.tamanho() == 0
-                && pilha.desempilhar() == null && pilha.espiar() == null);
+                && pilha.espiar() == null && desempilharLancaExcecao(pilha));
         pilha.empilhar(1);
         pilha.empilhar(2);
         pilha.empilhar(3);
         verificar("tamanho 3 e topo 3", pilha.tamanho() == 3 && pilha.espiar() == 3);
+        StringBuilder percurso = new StringBuilder();
+        for (Integer valor : pilha) {
+            percurso.append(valor);
+        }
+        verificar("percorre do topo até a base sem desempilhar",
+                percurso.toString().equals("321") && pilha.tamanho() == 3);
         verificar("desempilha em ordem inversa (LIFO)", pilha.desempilhar() == 3 && pilha.desempilhar() == 2);
         pilha.empilhar(9);
         verificar("empilhar após desempilhar", pilha.espiar() == 9 && pilha.tamanho() == 2);
         pilha.desempilhar();
         pilha.desempilhar();
-        verificar("esvaziar pilha", pilha.estaVazia() && pilha.desempilhar() == null);
+        verificar("esvaziar pilha", pilha.estaVazia() && desempilharLancaExcecao(pilha));
+    }
+
+    private static void testarHistoricoPilhas() {
+        System.out.println("== Histórico das pilhas ==");
+        ListaComprasService listaCompras = AppConfig.criarServico();
+        HistoricoPilhas vazio = listaCompras.consultarPilhas();
+        verificar("pilhas começam vazias", vazio.compras().isEmpty() && vazio.removidos().isEmpty());
+
+        Produto arroz = cadastrarProduto(listaCompras, "Arroz", "Mercearia", "4", "10");
+        Produto leite = cadastrarProduto(listaCompras, "Leite", "Laticínios", "6", "5");
+        Produto sal = cadastrarProduto(listaCompras, "Sal", "Mercearia", "1", "2");
+        Produto acucar = cadastrarProduto(listaCompras, "Açúcar", "Mercearia", "1", "4");
+        listaCompras.comprar(arroz.getId(), decimal("1"), decimal("9"));
+        listaCompras.comprar(leite.getId(), decimal("2"), decimal("5.5"));
+        listaCompras.remover(sal.getId());
+        listaCompras.remover(acucar.getId());
+
+        HistoricoPilhas historico = listaCompras.consultarPilhas();
+        List<CompraRegistrada> compras = historico.compras();
+        verificar("compras do topo (mais recente) até a base", compras.size() == 2
+                && compras.get(0).produto() == leite && compras.get(1).produto() == arroz);
+        verificar("valor pago da compra = quantidade x preço", igual(compras.get(0).valorPago(), "11"));
+        List<Produto> removidos = historico.removidos();
+        verificar("removidos do topo (último removido) até a base", removidos.size() == 2
+                && removidos.get(0) == acucar && removidos.get(1) == sal);
+        verificar("consultar não altera as pilhas", listaCompras.espiarUltimaCompra().produto() == leite
+                && listaCompras.espiarUltimoRemovido() == acucar);
+
+        listaCompras.desfazerUltimaCompra();
+        listaCompras.restaurarUltimoRemovido();
+        HistoricoPilhas depois = listaCompras.consultarPilhas();
+        verificar("histórico acompanha desfazer e restaurar", depois.compras().size() == 1
+                && depois.compras().get(0).produto() == arroz
+                && depois.removidos().size() == 1 && depois.removidos().get(0) == sal);
     }
 
     private static void testarDesfazerCompra() {
@@ -365,12 +437,31 @@ public class TesteSistema {
         cadastrarProduto(listaCompras, "Arroz", "Mercearia", "1", "10");
         verificarRejeita("não restaura se o nome foi reutilizado", listaCompras::restaurarUltimoRemovido);
         verificar("removido continua na pilha após falha", listaCompras.espiarUltimoRemovido() == arroz);
+        verificar("detecta conflito de nome no topo", listaCompras.nomeDoUltimoRemovidoEmUso());
+        verificarRejeita("outro nome também não pode estar em uso",
+                () -> listaCompras.restaurarUltimoRemovidoComNome(" leite "));
+        verificarRejeita("outro nome não pode ser vazio", () -> listaCompras.restaurarUltimoRemovidoComNome("  "));
+        verificar("falhas ao renomear não tiram da pilha", listaCompras.espiarUltimoRemovido() == arroz);
+        Produto restaurado = listaCompras.restaurarUltimoRemovidoComNome("  Arroz   integral ");
+        verificar("restaura com outro nome e mesmo código", restaurado == arroz
+                && arroz.getNome().equals("Arroz integral") && listaCompras.buscarPorId(arroz.getId()) == arroz);
+
+        Produto sal = cadastrarProduto(listaCompras, "Sal", "Mercearia", "1", "2");
+        Produto acucar = cadastrarProduto(listaCompras, "Açúcar", "Mercearia", "1", "4");
+        listaCompras.remover(sal.getId());
+        listaCompras.remover(acucar.getId());
+        cadastrarProduto(listaCompras, "Açúcar", "Mercearia", "2", "4");
+        Produto descartado = listaCompras.descartarUltimoRemovido();
+        verificar("descartar tira o topo e libera o próximo da pilha", descartado == acucar
+                && listaCompras.espiarUltimoRemovido() == sal && !listaCompras.nomeDoUltimoRemovidoEmUso());
+        verificar("descartado não volta para a lista", listaCompras.buscarPorId(acucar.getId()) == null);
     }
 
     private static void testarI18n() {
         System.out.println("== I18n e formatação ==");
         verificar("chave existente é carregada",
                 I18n.existe("app.titulo") && !I18n.t("app.titulo").startsWith("!"));
+        verificar("arquivo de mensagens só tem ASCII (acentos como \\uXXXX)", mensagensSaoAscii());
         verificar("acentos UTF-8 preservados", I18n.t("secao.hortifruti").equals("Hortifrúti")
                 && I18n.t("status.comprado").equals("Comprado"));
         verificar("chave ausente devolve !chave!", I18n.t("chave.que.nao.existe").equals("!chave.que.nao.existe!")

@@ -4,6 +4,7 @@ import br.unisul.mercadao.exception.RegraNegocioException;
 import br.unisul.mercadao.i18n.I18n;
 import br.unisul.mercadao.model.CompraRegistrada;
 import br.unisul.mercadao.model.DadosProduto;
+import br.unisul.mercadao.model.HistoricoPilhas;
 import br.unisul.mercadao.model.Produto;
 import br.unisul.mercadao.model.ResumoFinanceiro;
 import br.unisul.mercadao.model.StatusProduto;
@@ -16,7 +17,6 @@ import br.unisul.mercadao.validation.ProdutoValidador;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Casos de uso da lista de compras: cadastrar, editar, remover, comprar, desfazer e consultar. */
 public class ListaComprasService {
 
     private static final int SEM_PRODUTO = -1;
@@ -78,11 +78,29 @@ public class ListaComprasService {
         return ultimo;
     }
 
+    public boolean nomeDoUltimoRemovidoEmUso() {
+        Produto ultimo = espiarUltimoRemovido();
+        return produtos.existeNome(ultimo.getNome(), SEM_PRODUTO);
+    }
+
     public Produto restaurarUltimoRemovido() {
         Produto produto = espiarUltimoRemovido();
-        exigirNomeDisponivel(produto.getNome(), SEM_PRODUTO);
+        return restaurarUltimoRemovidoComNome(produto.getNome());
+    }
+
+    public Produto restaurarUltimoRemovidoComNome(String novoNome) {
+        Produto produto = espiarUltimoRemovido();
+        String nome = validador.validarNome(novoNome);
+        exigirNomeDisponivel(nome, SEM_PRODUTO);
         produtosRemovidos.retirarUltimo();
+        produto.setNome(nome);
         produtos.inserirPorCodigo(produto);
+        return produto;
+    }
+
+    public Produto descartarUltimoRemovido() {
+        Produto produto = espiarUltimoRemovido();
+        produtosRemovidos.retirarUltimo();
         return produto;
     }
 
@@ -116,6 +134,10 @@ public class ListaComprasService {
         historicoCompras.retirarUltima();
         ultima.produto().desfazerCompra(ultima.quantidade(), ultima.precoPago());
         return ultima;
+    }
+
+    public HistoricoPilhas consultarPilhas() {
+        return new HistoricoPilhas(historicoCompras.listarDoTopoParaBase(), produtosRemovidos.listarDoTopoParaBase());
     }
 
     public Produto buscarPorId(int id) {

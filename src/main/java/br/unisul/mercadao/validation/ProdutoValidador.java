@@ -60,7 +60,7 @@ public class ProdutoValidador {
         return preco.setScale(Produto.ESCALA_VALOR, RoundingMode.HALF_UP);
     }
 
-    private String validarNome(String nome) {
+    public String validarNome(String nome) {
         String limpo = Texto.colapsarEspacos(nome);
         if (limpo.isEmpty()) {
             throw new RegraNegocioException(I18n.t("erro.nome_obrigatorio"));

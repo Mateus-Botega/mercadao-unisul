@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-/** Calcula os totais e o percentual concluído de um conjunto de produtos. */
 public class ResumoService {
 
     private static final int ESCALA_PERCENTUAL = 1;
@@ -37,8 +36,7 @@ public class ResumoService {
         }
         int total = itens.size();
         BigDecimal percentual = calcularPercentual(comprados, total);
-        return new ResumoFinanceiro(total, pendentes, parciais, comprados,
-                estimadoTotal, gasto, estimadoComprado, estimadoRestante, percentual);
+        return new ResumoFinanceiro(total, pendentes, parciais, comprados, estimadoTotal, gasto, estimadoComprado, estimadoRestante, percentual);
     }
 
     private BigDecimal zeroDeValor() {
@@ -49,7 +47,6 @@ public class ResumoService {
         if (total == 0) {
             return BigDecimal.ZERO.setScale(ESCALA_PERCENTUAL);
         }
-        return BigDecimal.valueOf(comprados * 100L)
-                .divide(BigDecimal.valueOf(total), ESCALA_PERCENTUAL, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(comprados * 100L).divide(BigDecimal.valueOf(total), ESCALA_PERCENTUAL, RoundingMode.HALF_UP);
     }
 }

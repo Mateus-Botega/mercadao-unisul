@@ -14,8 +14,9 @@ public enum OpcaoMenu {
     ADQUIRIDOS("menu.adquiridos", "dica.adquiridos", Icones.ADQUIRIDOS),
     PENDENTES("menu.pendentes", "dica.pendentes", Icones.PENDENTES),
     RESUMO("menu.resumo", "dica.resumo", Icones.RESUMO),
-    RESTAURAR_PRODUTO("menu.restaurar_produto", "dica.restaurar_produto", Icones.REMOVER),
+    RESTAURAR_PRODUTO("menu.restaurar_produto", "dica.restaurar_produto", Icones.RESTAURAR),
     DESFAZER_COMPRA("menu.desfazer_compra", "dica.desfazer_compra", Icones.AVISO),
+    HISTORICO_PILHAS("menu.historico_pilhas", "dica.historico_pilhas", Icones.HISTORICO),
     EXEMPLOS("menu.exemplos", "dica.exemplos", Icones.EXEMPLOS),
     SAIR("botao.sair", null, Icones.APP);
 

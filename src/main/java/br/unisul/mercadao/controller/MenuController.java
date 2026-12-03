@@ -3,17 +3,21 @@ package br.unisul.mercadao.controller;
 import br.unisul.mercadao.exception.RegraNegocioException;
 import br.unisul.mercadao.i18n.I18n;
 import br.unisul.mercadao.model.CompraRegistrada;
+import br.unisul.mercadao.model.HistoricoPilhas;
 import br.unisul.mercadao.model.Produto;
 import br.unisul.mercadao.model.ResumoFinanceiro;
 import br.unisul.mercadao.service.DadosExemplo;
 import br.unisul.mercadao.service.ListaComprasService;
 import br.unisul.mercadao.util.Conversor;
 import br.unisul.mercadao.util.Formatador;
+import br.unisul.mercadao.view.ConflitoRestauracaoView;
 import br.unisul.mercadao.view.ConsultaView;
 import br.unisul.mercadao.view.Dialogos;
 import br.unisul.mercadao.view.FormularioCompraView;
 import br.unisul.mercadao.view.FormularioProdutoView;
+import br.unisul.mercadao.view.HistoricoPilhasView;
 import br.unisul.mercadao.view.MenuPrincipalView;
+import br.unisul.mercadao.view.OpcaoConflitoRestauracao;
 import br.unisul.mercadao.view.OpcaoConsulta;
 import br.unisul.mercadao.view.OpcaoMenu;
 import br.unisul.mercadao.view.RelatorioView;
@@ -77,6 +81,7 @@ public class MenuController {
             case RESUMO -> exibirResumo();
             case RESTAURAR_PRODUTO -> restaurarProdutoRemovido();
             case DESFAZER_COMPRA -> desfazerUltimaCompra();
+            case HISTORICO_PILHAS -> exibirHistoricoPilhas();
             case EXEMPLOS -> carregarExemplos();
         }
     }
@@ -111,8 +116,17 @@ public class MenuController {
         RelatorioView.exibir(tipo, produtos, resumo);
     }
 
+    private void exibirHistoricoPilhas() {
+        HistoricoPilhas historico = listaCompras.consultarPilhas();
+        HistoricoPilhasView.exibir(historico);
+    }
+
     private void restaurarProdutoRemovido() {
         Produto ultimo = listaCompras.espiarUltimoRemovido();
+        if (listaCompras.nomeDoUltimoRemovidoEmUso()) {
+            resolverConflitoDeNome(ultimo);
+            return;
+        }
         String pergunta = I18n.t("confirmacao.restaurar_produto", ultimo.getNome());
         if (!Dialogos.confirmar(pergunta)) {
             return;
@@ -120,6 +134,40 @@ public class MenuController {
         Produto restaurado = listaCompras.restaurarUltimoRemovido();
         String mensagem = I18n.t("sucesso.restaurado", restaurado.getNome(), String.valueOf(restaurado.getId()));
         Dialogos.sucesso(mensagem);
+    }
+
+    private void resolverConflitoDeNome(Produto ultimo) {
+        OpcaoConflitoRestauracao opcao = ConflitoRestauracaoView.escolher(ultimo.getNome());
+        switch (opcao) {
+            case RESTAURAR_COM_OUTRO_NOME -> restaurarComOutroNome(ultimo.getNome());
+            case DESCARTAR_DA_PILHA -> descartarUltimoRemovido(ultimo);
+            case CANCELAR -> {
+            }
+        }
+    }
+
+    private void restaurarComOutroNome(String sugestao) {
+        String nomeDigitado = ConflitoRestauracaoView.pedirNovoNome(sugestao);
+        while (nomeDigitado != null) {
+            try {
+                Produto restaurado = listaCompras.restaurarUltimoRemovidoComNome(nomeDigitado);
+                String mensagem = I18n.t("sucesso.restaurado", restaurado.getNome(), String.valueOf(restaurado.getId()));
+                Dialogos.sucesso(mensagem);
+                return;
+            } catch (RegraNegocioException excecao) {
+                Dialogos.erro(excecao.getMessage());
+                nomeDigitado = ConflitoRestauracaoView.pedirNovoNome(nomeDigitado);
+            }
+        }
+    }
+
+    private void descartarUltimoRemovido(Produto ultimo) {
+        String pergunta = I18n.t("confirmacao.descartar_removido", ultimo.getNome());
+        if (!Dialogos.confirmar(pergunta)) {
+            return;
+        }
+        Produto descartado = listaCompras.descartarUltimoRemovido();
+        Dialogos.sucesso(I18n.t("sucesso.descartado", descartado.getNome()));
     }
 
     private void desfazerUltimaCompra() {

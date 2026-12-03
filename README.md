@@ -1,6 +1,6 @@
 # Mercadão Unisul - Sistema de Lista de Compras de Supermercado
 
-Aplicação desktop (interface gráfica **Swing**) em **Java 24 + Maven** para gerenciar uma lista de compras de supermercado. Projeto acadêmico de Estruturas de Dados (Unisul): os dados ficam **apenas em memória** e a lista de produtos usa `java.util.List` (`ArrayList`), e a **pilha** é implementada manualmente. Não há vetores nem matrizes no código.
+Aplicação desktop (interface gráfica **Swing**) em **Java 21 + Maven** para gerenciar uma lista de compras de supermercado. Projeto acadêmico de Estruturas de Dados (Unisul): os dados ficam **apenas em memória** e a lista de produtos usa `java.util.List` (`ArrayList`), e a **pilha** é implementada manualmente. Não há vetores nem matrizes no código (a única exceção é o `String[] args` obrigatório do `main`).
 
 ## Funcionalidades
 
@@ -12,6 +12,7 @@ Aplicação desktop (interface gráfica **Swing**) em **Java 24 + Maven** para g
 - Resumo financeiro (valor estimado × valor gasto)
 - **Desfazer a última compra** (usa pilha)
 - **Restaurar o último produto removido** (usa pilha)
+- **Ver histórico das pilhas** (mostra as duas pilhas do topo até a base)
 - Carregar dados de exemplo
 
 **O que é uma pilha:** estrutura LIFO (*Last In, First Out*): o último elemento que entra é o primeiro que sai, como pratos empilhados. Classe `structure/Pilha.java`, feita com nós encadeados (cada nó guarda o valor e o nó de baixo), sem vetor.
@@ -19,9 +20,10 @@ Aplicação desktop (interface gráfica **Swing**) em **Java 24 + Maven** para g
 | Operação | O que faz | Custo |
 |---|---|---|
 | `empilhar(x)` | coloca `x` no topo | O(1) |
-| `desempilhar()` | remove e devolve o topo (`null` se vazia) | O(1) |
+| `desempilhar()` | remove e devolve o topo (pilha vazia lança `IllegalStateException`; o sistema sempre espia antes) | O(1) |
 | `espiar()` | lê o topo sem remover | O(1) |
 | `estaVazia()`, `tamanho()` | consulta | O(1) |
+| `for (T item : pilha)` | percorre do topo até a base sem desempilhar (`Pilha` implementa `Iterable`) | O(k) |
 
 ### Onde a pilha é usada (`ListaComprasService`)
 
@@ -32,7 +34,10 @@ Aplicação desktop (interface gráfica **Swing**) em **Java 24 + Maven** para g
 
 **2. Produtos removidos: "Restaurar produto removido"**
 - *Por que pilha:* o produto removido por último é o primeiro que o usuário quer de volta (como a lixeira com "desfazer").
-- *Como funciona:* `remover` empilha o `Produto` inteiro. Ao restaurar, o sistema confirma, verifica se o nome não foi reutilizado, desempilha e reinsere o produto com o **mesmo código**, na posição correta da lista (ordem de cadastro preservada). Se o nome já foi reutilizado, a restauração é recusada e o produto continua na pilha.
+- *Como funciona:* `remover` empilha o `Produto` inteiro. Ao restaurar, o sistema verifica se o nome não foi reutilizado, pede confirmação, desempilha e reinsere o produto com o **mesmo código**, na posição correta da lista (ordem de cadastro preservada). Se o nome já foi reutilizado, o sistema oferece restaurar com outro nome ou descartar o produto da pilha, para que ela não fique travada.
+
+**3. Ver histórico das pilhas**
+- *Como funciona:* mostra lado a lado a pilha de compras e a pilha de removidos, do topo até a base, com o topo destacado. Usa o `for-each` da `Pilha`, então nada é desempilhado ao consultar.
 
 **Regras que mantêm tudo consistente:** produto com compra registrada não pode ser removido, e o desfazer respeita a ordem inversa; por isso nenhuma entrada da pilha de compras aponta para produto removido.
 
@@ -42,7 +47,7 @@ Aplicação desktop (interface gráfica **Swing**) em **Java 24 + Maven** para g
 
 ```
 MercadaoUnisul/
-├── pom.xml                         # Configuração Maven (Java 24, UTF-8)
+├── pom.xml                         # Configuração Maven (Java 21, UTF-8)
 ├── docs/                           # Enunciado, descrição técnica e plano de implementação
 └── src/
     ├── main/
@@ -50,11 +55,11 @@ MercadaoUnisul/
     │   │   ├── Main.java           # Ponto de entrada (classe principal)
     │   │   ├── controller/         # Controle do menu
     │   │   ├── AppConfig.java      # Monta as camadas (injeção de dependências)
-    │   │   ├── model/              # Produto, StatusProduto, ResumoFinanceiro, CompraRegistrada, DadosProduto
+    │   │   ├── model/              # Produto, StatusProduto, ResumoFinanceiro, CompraRegistrada, DadosProduto, HistoricoPilhas
     │   │   ├── service/            # Casos de uso (ListaComprasService), ResumoService e dados de exemplo
     │   │   ├── validation/         # Validação dos dados digitados
     │   │   ├── repository/         # Armazenamento em memória (lista e pilhas)
-    │   │   ├── structure/          # Pilha (desfazer compra e restaurar produto)
+    │   │   ├── structure/          # Pilha genérica (desfazer compra, restaurar produto e histórico)
     │   │   ├── view/               # Telas Swing
     │   │   ├── util/ i18n/ exception/
     │   └── resources/              # Ícones (icones/) e textos (i18n/mensagens_pt_BR.properties)
@@ -68,21 +73,21 @@ MercadaoUnisul/
 
 | Item | Versão | Observação |
 |------|--------|------------|
-| **JDK** | **24 ou superior** | Obrigatório: o `pom.xml` usa `maven.compiler.source/target = 24`. Precisa ser JDK (não JRE). |
+| **JDK** | **21 ou superior** | Obrigatório: o `pom.xml` usa `maven.compiler.release = 21` (JDK 21, 24 ou mais novo funcionam). Precisa ser JDK (não JRE). |
 | **Maven** | 3.9+ | Opcional nas IDEs (ambas trazem Maven embutido), necessário só para rodar pela linha de comando. |
-| **IntelliJ IDEA** | 2024.3+ (Community ou Ultimate) | Versões antigas não suportam Java 24. |
-| **Eclipse** | 2025-03 ou superior (Eclipse IDE for Java Developers) | Versões antigas não suportam Java 24. Já inclui o m2e (Maven). |
+| **IntelliJ IDEA** | 2023.3+ (Community ou Ultimate) | Versões antigas não suportam Java 21. |
+| **Eclipse** | 2023-12 ou superior (Eclipse IDE for Java Developers) | Versões antigas não suportam Java 21. Já inclui o m2e (Maven). |
 
-### Instalar o JDK 24
+### Instalar o JDK 21 (ou mais novo)
 
-1. Baixe em <https://jdk.java.net/24/> (OpenJDK) ou <https://adoptium.net/> (Temurin 24) ou <https://www.oracle.com/java/technologies/downloads/>.
-2. Instale/extraia (ex.: `C:\Program Files\Java\jdk-24`).
+1. Baixe em <https://adoptium.net/> (Temurin 21 LTS) ou <https://www.oracle.com/java/technologies/downloads/>.
+2. Instale/extraia (ex.: `C:\Program Files\Java\jdk-21`).
 3. Confirme no terminal:
    ```bash
    java -version
    javac -version
    ```
-   Ambos devem mostrar versão `24` ou maior.
+   Ambos devem mostrar versão `21` ou maior.
 
 > Opcional: defina a variável de ambiente `JAVA_HOME` apontando para a pasta do JDK e adicione `%JAVA_HOME%\bin` ao `PATH`.
 
@@ -106,16 +111,16 @@ ou baixe o `.zip` e extraia. **Evite caminhos com acentos/espaços** quando poss
 5. O IntelliJ detecta o `pom.xml` e importa como projeto Maven automaticamente. Aguarde a barra de progresso (canto inferior direito) terminar de baixar/indexar.
    - Se não importar sozinho: clique com o botão direito no `pom.xml` -> **Add as Maven Project**. Ou abra a aba **Maven** (lateral direita) -> botão **Reload All Maven Projects** (ícone de setas circulares).
 
-### 2.2 Configurar o JDK 24
+### 2.2 Configurar o JDK
 
 1. **File -> Project Structure...** (`Ctrl+Alt+Shift+S`).
 2. Aba **Project**:
-   - **SDK**: selecione o JDK 24. Se não aparecer: **Add SDK -> Add JDK from disk...** e escolha a pasta de instalação (ou **Download JDK...** -> versão 24, vendor à sua escolha).
-   - **Language level**: **24**.
-3. Aba **Modules**: confirme que o módulo `mercadao` usa o mesmo SDK e *Language level* 24.
+   - **SDK**: selecione o JDK 21 (ou mais novo). Se não aparecer: **Add SDK -> Add JDK from disk...** e escolha a pasta de instalação (ou **Download JDK...** -> versão 21, vendor à sua escolha).
+   - **Language level**: **21**.
+3. Aba **Modules**: confirme que o módulo `mercadao` usa o mesmo SDK e *Language level* 21.
 4. Clique em **Apply -> OK**.
-5. Verifique também o JDK usado pelo Maven: **File -> Settings -> Build, Execution, Deployment -> Build Tools -> Maven -> Runner** -> campo **JRE** = *Use Project JDK* (ou JDK 24).
-6. E o compilador: **Settings -> Build, Execution, Deployment -> Compiler -> Java Compiler** -> *Project bytecode version* = **24**.
+5. Verifique também o JDK usado pelo Maven: **File -> Settings -> Build, Execution, Deployment -> Build Tools -> Maven -> Runner** -> campo **JRE** = *Use Project JDK* (ou o JDK instalado).
+6. E o compilador: **Settings -> Build, Execution, Deployment -> Compiler -> Java Compiler** -> *Project bytecode version* = **21**.
 
 ### 2.3 Executar a aplicação
 
@@ -132,7 +137,7 @@ ou baixe o `.zip` e extraia. **Evite caminhos com acentos/espaços** quando poss
 
 1. **Run -> Edit Configurations...** -> **+** -> **Application**.
 2. **Name**: `Mercadao`.
-3. **Build and run**: JDK 24, *module* `mercadao`, **Main class**: `br.unisul.mercadao.Main`.
+3. **Build and run**: JDK 21 ou mais novo, *module* `mercadao`, **Main class**: `br.unisul.mercadao.Main`.
 4. **Apply -> OK** e execute com `Shift+F10`.
 
 ### 2.4 Executar os testes (`TesteSistema`)
@@ -157,7 +162,7 @@ Os testes são uma classe com `main` (não usam JUnit):
 
 | Sintoma | Solução |
 |---------|---------|
-| `Error: java: invalid source release: 24` | JDK do projeto/Maven/compilador não é 24. Revise os itens 2.2 (passos 2, 5 e 6). |
+| `Error: java: invalid source release: 21` (ou `invalid target release`) | JDK do projeto/Maven/compilador é mais antigo que 21. Revise os itens 2.2 (passos 2, 5 e 6). |
 | `Cannot resolve symbol` / classes em vermelho | Aba Maven -> **Reload All Maven Projects**; depois **File -> Invalidate Caches -> Invalidate and Restart**. |
 | Pasta `src/main/java` sem cor azul | Clique direito em `src/main/java` -> **Mark Directory as -> Sources Root**; `src/test/java` -> **Test Sources Root**; `src/main/resources` -> **Resources Root**. |
 | Acentos quebrados | **Settings -> Editor -> File Encodings** -> *Project Encoding* = **UTF-8**. |
@@ -168,17 +173,17 @@ Os testes são uma classe com `main` (não usam JUnit):
 
 ## 3. Rodando no Eclipse
 
-> Use o **Eclipse IDE for Java Developers** (2025-03 ou superior) com **JDK 24** instalado.
+> Use o **Eclipse IDE for Java Developers** (2023-12 ou superior) com **JDK 21** (ou mais novo) instalado.
 
-### 3.1 Registrar o JDK 24 no Eclipse
+### 3.1 Registrar o JDK no Eclipse
 
 1. **Window -> Preferences -> Java -> Installed JREs**.
 2. Clique em **Add... -> Standard VM -> Next**.
-3. **JRE home**: **Directory...** e selecione a pasta do JDK 24 (ex.: `C:\Program Files\Java\jdk-24`). **Finish**.
-4. Marque a caixa do JDK 24 (para ser o padrão) -> **Apply**.
-5. Em **Java -> Compiler**, defina **Compiler compliance level** = **24** -> **Apply and Close**.
+3. **JRE home**: **Directory...** e selecione a pasta do JDK (ex.: `C:\Program Files\Java\jdk-21`). **Finish**.
+4. Marque a caixa do JDK (para ser o padrão) -> **Apply**.
+5. Em **Java -> Compiler**, defina **Compiler compliance level** = **21** -> **Apply and Close**.
 
-> Se o nível 24 não aparecer, atualize o Eclipse para a versão mais recente (**Help -> Check for Updates**) ou instale o suporte Java 24 via **Help -> Eclipse Marketplace** (busque "Java 24 Support").
+> Se o nível 21 não aparecer, atualize o Eclipse para a versão mais recente (**Help -> Check for Updates**).
 
 ### 3.2 Importar o projeto Maven
 
@@ -191,10 +196,10 @@ Os testes são uma classe com `main` (não usam JUnit):
 ### 3.3 Ajustar o JDK do projeto
 
 1. Clique com o botão direito no projeto -> **Properties**.
-2. **Java Build Path -> Libraries**: se aparecer *JRE System Library [JavaSE-xx]* com versão errada, selecione-a -> **Edit... -> Alternate JRE** -> escolha o JDK 24 -> **Finish**.
-3. **Java Compiler**: desmarque *Use compliance from execution environment* se necessário e defina **24**.
+2. **Java Build Path -> Libraries**: se aparecer *JRE System Library [JavaSE-xx]* com versão errada, selecione-a -> **Edit... -> Alternate JRE** -> escolha o JDK 21 (ou mais novo) -> **Finish**.
+3. **Java Compiler**: desmarque *Use compliance from execution environment* se necessário e defina **21**.
 4. **Apply and Close**.
-5. Clique direito no projeto -> **Maven -> Update Project...** (`Alt+F5`) -> marque o projeto -> **OK**. Isso reaplica a versão 24 do `pom.xml`.
+5. Clique direito no projeto -> **Maven -> Update Project...** (`Alt+F5`) -> marque o projeto -> **OK**. Isso reaplica a versão 21 do `pom.xml`.
 
 ### 3.4 Executar a aplicação
 
@@ -224,7 +229,7 @@ Para repetir a execução: botão **Run** (▶) na barra de ferramentas ou `Ctrl
 
 | Sintoma | Solução |
 |---------|---------|
-| Erro `Unsupported release version 24` / `release version 24 not supported` | Compilador ou JRE do projeto não é 24. Refaça 3.1 e 3.3. |
+| Erro `Unsupported release version 21` / `release version 21 not supported` | Compilador ou JRE do projeto é mais antigo que 21. Refaça 3.1 e 3.3. |
 | Projeto com **X vermelho** logo após importar | **Maven -> Update Project...** (`Alt+F5`) com *Force Update of Snapshots* marcado. |
 | `Could not find or load main class br.unisul.mercadao.Main` | Rode **Project -> Clean...**; confirme que `src/main/java` é *Source Folder* (Build Path -> Configure Build Path -> Source). |
 | Acentos quebrados | **Window -> Preferences -> General -> Workspace -> Text file encoding** = **UTF-8** (ou clique direito no projeto -> Properties -> Resource). |
@@ -235,7 +240,7 @@ Para repetir a execução: botão **Run** (▶) na barra de ferramentas ou `Ctrl
 
 ## 4. Rodando pela linha de comando (opcional)
 
-Com JDK 24 e Maven instalados, na pasta raiz:
+Com JDK 21 (ou mais novo) e Maven instalados, na pasta raiz:
 
 ```bash
 mvn clean package
@@ -245,24 +250,27 @@ java -jar target/mercadao-1.0-SNAPSHOT.jar
 Executar os testes manualmente:
 
 ```bash
-java -cp target/classes;target/test-classes br.unisul.mercadao.TesteSistema
+java -cp "target/classes;target/test-classes" br.unisul.mercadao.TesteSistema
 ```
-*(Em Linux/macOS use `:` no lugar de `;`. Se `target/test-classes` não existir, rode `mvn test-compile` antes.)*
+*(As aspas são necessárias no Git Bash e no PowerShell. Em Linux/macOS use `:` no lugar de `;`. Se `target/test-classes` não existir, rode `mvn test-compile` antes.)*
 
 ---
 
 ## 5. Como usar o sistema
 
 1. Ao iniciar, aparece a **tela de boas-vindas**; avance para o **menu principal**.
-2. Para testar rápido, use **Carregar exemplos** e preencha a lista com produtos de demonstração.
+2. Para testar rápido, use **Dados de exemplo**: a lista recebe 14 produtos de demonstração.
 3. Opções do menu:
-   - **Cadastrar** produto (código, nome, seção, quantidade, preço estimado)
+   - **Cadastrar** produto (nome, seção, unidade, quantidade e preço estimado; o código é gerado automaticamente)
    - **Listar** por ordem de cadastro ou alfabética
    - **Consultar** por código, nome, trecho ou seção
    - **Editar** / **Remover** produto
    - **Compra parcial** (quantidade comprada e preço pago) e **compra total**
    - **Adquiridos** / **Pendentes**
    - **Resumo** financeiro (estimado × gasto)
+   - **Desfazer última compra** e **Restaurar produto removido** (pilhas)
+   - **Ver histórico das pilhas**
+   - **Dados de exemplo**
    - **Sair**
 
 > Os dados **não são salvos**: ao fechar o programa, a lista é perdida (requisito do enunciado).

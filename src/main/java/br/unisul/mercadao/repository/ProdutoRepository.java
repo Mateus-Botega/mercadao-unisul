@@ -28,7 +28,8 @@ public class ProdutoRepository {
 
     public void inserirPorCodigo(Produto produto) {
         int posicao = 0;
-        while (posicao < produtos.size() && produtos.get(posicao).getId() < produto.getId()) {
+        while (posicao < produtos.size()
+                && produtos.get(posicao).getId() < produto.getId()) {
             posicao++;
         }
         produtos.add(posicao, produto);

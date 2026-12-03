@@ -28,6 +28,8 @@ final class Icones {
     static final String PENDENTES = "pendentes";
     static final String RESUMO = "resumo";
     static final String EXEMPLOS = "exemplos";
+    static final String RESTAURAR = "restaurar";
+    static final String HISTORICO = "historico";
     static final String SUCESSO = "sucesso";
     static final String ERRO = "erro";
     static final String AVISO = "aviso";

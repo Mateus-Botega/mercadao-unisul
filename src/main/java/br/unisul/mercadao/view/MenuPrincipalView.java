@@ -63,6 +63,7 @@ public final class MenuPrincipalView {
         adicionarBotao(grade, OpcaoMenu.RESUMO);
         adicionarBotao(grade, OpcaoMenu.RESTAURAR_PRODUTO);
         adicionarBotao(grade, OpcaoMenu.DESFAZER_COMPRA);
+        adicionarBotao(grade, OpcaoMenu.HISTORICO_PILHAS);
         adicionarBotao(grade, OpcaoMenu.EXEMPLOS);
         return grade;
     }
