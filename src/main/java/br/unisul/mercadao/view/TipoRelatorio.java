@@ -1,5 +1,9 @@
 package br.unisul.mercadao.view;
 
+import br.unisul.mercadao.model.Produto;
+
+import java.math.BigDecimal;
+
 public enum TipoRelatorio {
     CADASTRO("menu.listar_cadastro", Icones.LISTAR, "aviso.lista_vazia", "relatorio.totais_geral"),
     ALFABETICA("menu.listar_alfabetica", Icones.ALFABETICA, "aviso.lista_vazia", "relatorio.totais_geral"),
@@ -33,5 +37,22 @@ public enum TipoRelatorio {
 
     String getChaveRodape() {
         return chaveRodape;
+    }
+
+    String getChaveColunaEstimado() {
+        return switch (this) {
+            case ADQUIRIDOS -> "coluna.estimado_comprado";
+            case PENDENTES -> "coluna.estimado_pendente";
+            default -> "coluna.estimado_total";
+        };
+    }
+
+    /** Valor estimado que o relatório considera: o do que foi comprado, o do que falta ou o total. */
+    BigDecimal valorEstimado(Produto produto) {
+        return switch (this) {
+            case ADQUIRIDOS -> produto.getValorEstimadoComprado();
+            case PENDENTES -> produto.getValorEstimadoPendente();
+            default -> produto.getValorEstimadoTotal();
+        };
     }
 }

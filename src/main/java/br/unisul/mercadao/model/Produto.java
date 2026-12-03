@@ -74,7 +74,7 @@ public class Produto {
     }
 
     public BigDecimal getValorEstimadoPendente() {
-        return valorEstimado(getQuantidadePendente());
+        return getValorEstimadoTotal().subtract(getValorEstimadoComprado());
     }
 
     public boolean possuiCompra() {

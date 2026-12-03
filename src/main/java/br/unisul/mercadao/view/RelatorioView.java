@@ -27,7 +27,7 @@ public final class RelatorioView extends JPanel {
 
     private RelatorioView(List<Produto> produtos, TipoRelatorio tipo, ResumoFinanceiro resumo) {
         super(new BorderLayout(0, 8));
-        JScrollPane rolagem = criarRolagem(produtos);
+        JScrollPane rolagem = criarRolagem(produtos, tipo);
         JLabel rodape = criarRodape(tipo, resumo);
         add(rolagem, BorderLayout.CENTER);
         add(rodape, BorderLayout.SOUTH);
@@ -46,8 +46,8 @@ public final class RelatorioView extends JPanel {
         Dialogos.abrirComBotao(titulo, relatorio, textoBotao, icone);
     }
 
-    private static JScrollPane criarRolagem(List<Produto> produtos) {
-        ProdutoTableModel modelo = new ProdutoTableModel(produtos);
+    private static JScrollPane criarRolagem(List<Produto> produtos, TipoRelatorio tipo) {
+        ProdutoTableModel modelo = new ProdutoTableModel(produtos, tipo);
         JTable tabela = new JTable(modelo);
         tabela.setRowHeight(ALTURA_DA_LINHA);
         tabela.setFillsViewportHeight(true);

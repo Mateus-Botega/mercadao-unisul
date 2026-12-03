@@ -43,6 +43,7 @@ public class TesteSistema {
         testarI18n();
         testarConversor();
         testarLimites();
+        testarEstimativaFracionada();
 
         System.out.println();
         System.out.println("Total de verificações: " + totalDeVerificacoes + " | Falhas: " + totalDeFalhas);
@@ -131,6 +132,17 @@ public class TesteSistema {
                 () -> listaCompras.cadastrar("Sal", "Mercearia", "<html>", decimal("1"), decimal("1")));
         verificar("aceita sinal de menor no meio do nome",
                 cadastrarProduto(listaCompras, "Pilha <AA>", "Mercearia", "1", "1") != null);
+    }
+
+    private static void testarEstimativaFracionada() {
+        System.out.println("== Estimativa com compra parcial ==");
+        ListaComprasService listaCompras = AppConfig.criarServico();
+        Produto banana = cadastrarProduto(listaCompras, "Banana", "Hortifruti", "1.5", "6.99");
+        listaCompras.comprar(banana.getId(), decimal("0.75"), decimal("6.99"));
+        verificar("estimado pendente completa o total", igual(banana.getValorEstimadoPendente(), "5.25"));
+        verificar("comprado + pendente = total",
+                banana.getValorEstimadoComprado().add(banana.getValorEstimadoPendente())
+                        .compareTo(banana.getValorEstimadoTotal()) == 0);
     }
 
     private static void testarPilha() {

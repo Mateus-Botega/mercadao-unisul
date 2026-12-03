@@ -86,7 +86,7 @@ Campos: `id` (int, sequencial a partir de 1, nunca reutilizado), `nome` (exibiç
 Derivados (métodos, sem campo):
 - `getQuantidadePendente()` = desejada − comprada
 - `getValorEstimadoTotal()` = desejada × preçoEstimado
-- `getValorEstimadoPendente()` = pendente × preçoEstimado
+- `getValorEstimadoPendente()` = estimado total − estimado do já comprado (as duas partes sempre somam o total, mesmo com arredondamento)
 - `getStatus()`: comprada = 0 → PENDENTE; 0 < comprada < desejada → PARCIAL; comprada = desejada → COMPRADO
 
 Setters de quantidade comprada/gasto **não públicos**; só `registrarCompra(qtd, precoUnitarioPago)` altera, somando `qtd` e `qtd × preço` (arredondado escala 2).

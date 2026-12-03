@@ -26,8 +26,11 @@ final class ProdutoTableModel extends AbstractTableModel {
 
     private final transient List<Produto> produtos;
 
-    ProdutoTableModel(List<Produto> produtos) {
+    private final TipoRelatorio tipo;
+
+    ProdutoTableModel(List<Produto> produtos, TipoRelatorio tipo) {
         this.produtos = produtos;
+        this.tipo = tipo;
     }
 
     Produto getProduto(int linha) {
@@ -60,7 +63,7 @@ final class ProdutoTableModel extends AbstractTableModel {
             case COLUNA_PENDENTE -> "coluna.pendente";
             case COLUNA_UNIDADE -> "coluna.unidade";
             case COLUNA_PRECO -> "coluna.preco_estimado";
-            case COLUNA_ESTIMADO -> "coluna.estimado_total";
+            case COLUNA_ESTIMADO -> tipo.getChaveColunaEstimado();
             case COLUNA_GASTO -> "coluna.gasto";
             default -> "coluna.status";
         };
@@ -79,7 +82,7 @@ final class ProdutoTableModel extends AbstractTableModel {
             case COLUNA_PENDENTE -> Formatador.quantidade(produto.getQuantidadePendente());
             case COLUNA_UNIDADE -> produto.getUnidade();
             case COLUNA_PRECO -> Formatador.moeda(produto.getPrecoEstimadoUnitario());
-            case COLUNA_ESTIMADO -> Formatador.moeda(produto.getValorEstimadoTotal());
+            case COLUNA_ESTIMADO -> Formatador.moeda(tipo.valorEstimado(produto));
             case COLUNA_GASTO -> Formatador.moeda(produto.getValorGasto());
             default -> TextosStatus.descricao(produto.getStatus());
         };
